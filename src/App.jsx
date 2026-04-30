@@ -1,0 +1,62 @@
+import { useState, useEffect } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { auth, db } from "./firebase";
+import LoginForm from "./components/LoginForm";
+import MainScreen from "./components/MainScreen";
+
+
+async function createUserProfileIfNeeded(firebaseUser) {
+    const userRef = doc(db, "users", firebaseUser.uid);
+    const snapshot = await getDoc(userRef);
+
+    const displayName = firebaseUser.email.split("@")[0];
+    
+    // Creates user if doesnt exist
+    if (!snapshot.exists) {
+        await setDoc(userRef, {
+            email: firebaseUser.email,
+            displayName: displayName || "Player",
+            photoUrl: firebaseUser.photoUrl || null,
+            createdAt: serverTimestamp(),
+            highscore: 0,
+            gamesPlayed: 0
+        })
+        console.log(`User ${firebaseUser.email} created`);
+    }
+}
+
+export default function App() {
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    // Called when user changes
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+            if (firebaseUser) {
+                await createUserProfileIfNeeded(firebaseUser);
+                setUser(firebaseUser);
+            } else {
+                setUser(null);
+            }
+            setLoading(false);
+        });
+
+        return () => unsubscribe();
+    }, []);
+
+    // Loading screen
+    if (loading) {
+        return (
+            <div>
+                <p>Checking auth state...</p>
+            </div>
+        )
+    }
+
+    return (
+        <div className="app">
+            {user ? <MainScreen user={ user }/> : <LoginForm /> }
+        </div>
+    )
+}

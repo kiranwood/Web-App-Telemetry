@@ -1,7 +1,5 @@
 # Web-App-Telemetry
 
-**PG29 Cloud Computing**
-
 ## About the Project
 
 This project is to build a telemetry system for a flappy bird clone.
